@@ -1,0 +1,24 @@
+stages:
+  - build
+  - test
+  - verify
+
+services:
+  - docker:dind
+
+include:
+  - template: Cosign.gitlab-ci.yml
+  - template: Security/SAST.gitlab-ci.yml
+
+docker-build:
+  tags:
+    - saas-linux-medium-amd64
+
+verify_image:
+  stage: verify
+  image: alpine:3.20
+  before_script:
+    - apk add --update cosign docker
+    - docker login -u "$CI_REGISTRY_USER" -p "$CI_REGISTRY_PASSWORD" $CI_REGISTRY
+  script:
+    - cosign verify "$CI_REGISTRY/aischolar/vllm:$CI_COMMIT_REF_SLUG" --certificate-identity "${CI_PROJECT_URL}//.gitlab-ci.yml@refs/heads/${CI_COMMIT_REF_NAME}" --certificate-oidc-issuer "https://gitlab.com"
